@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"/>
+<title>Sudoku</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>
+/* ── THEMES ── */
+body.theme-dark{--bg:#0f0f0f;--surface:#1a1a1a;--surface2:#222;--border:#2a2a2a;--accent:#ffffff;--accent2:#ff6b35;--text:#ffffff;--muted:#777;--original:#999;--error:#ff4444;--success:#00e676;--cell-bg:#1a1a1a;--cell-orig:#242424;--overlay:rgba(0,0,0,0.94);--highlight:rgba(255,255,255,0.05);--selected:rgba(255,255,255,0.12);--same-num:rgba(255,255,255,0.08);}
+body.theme-amoled{--bg:#000;--surface:#0d0d0d;--surface2:#111;--border:#1e1e1e;--accent:#bb86fc;--accent2:#03dac6;--text:#fff;--muted:#555;--original:#888;--error:#cf6679;--success:#03dac6;--cell-bg:#0d0d0d;--cell-orig:#161616;--overlay:rgba(0,0,0,0.97);--highlight:rgba(187,134,252,0.07);--selected:rgba(187,134,252,0.16);--same-num:rgba(187,134,252,0.1);}
+body.theme-forest{--bg:#0a1a0a;--surface:#122012;--surface2:#182818;--border:#1e3a1e;--accent:#66bb6a;--accent2:#aed581;--text:#e8f5e9;--muted:#4a7c59;--original:#81c784;--error:#ef5350;--success:#69f0ae;--cell-bg:#122012;--cell-orig:#1a2e1a;--overlay:rgba(10,26,10,0.95);--highlight:rgba(102,187,106,0.07);--selected:rgba(102,187,106,0.16);--same-num:rgba(102,187,106,0.1);}
+body.theme-sunset{--bg:#160a00;--surface:#221200;--surface2:#2a1800;--border:#3a2000;--accent:#ffb74d;--accent2:#ff7043;--text:#fff8f0;--muted:#8b6030;--original:#ffcc80;--error:#ff5252;--success:#ffd740;--cell-bg:#221200;--cell-orig:#2e1800;--overlay:rgba(22,10,0,0.95);--highlight:rgba(255,183,77,0.07);--selected:rgba(255,183,77,0.16);--same-num:rgba(255,183,77,0.1);}
+body.theme-ocean{--bg:#000f1f;--surface:#001629;--surface2:#001e35;--border:#002845;--accent:#29b6f6;--accent2:#00e5ff;--text:#e0f7fa;--muted:#366680;--original:#4dd0e1;--error:#ff5252;--success:#00e5ff;--cell-bg:#001629;--cell-orig:#001e35;--overlay:rgba(0,15,31,0.95);--highlight:rgba(41,182,246,0.07);--selected:rgba(41,182,246,0.16);--same-num:rgba(41,182,246,0.1);}
+body.theme-lavender{--bg:#0c0c18;--surface:#141422;--surface2:#1a1a2e;--border:#222240;--accent:#ce93d8;--accent2:#f48fb1;--text:#f5f0ff;--muted:#6b5b95;--original:#ba68c8;--error:#f87171;--success:#a78bfa;--cell-bg:#141422;--cell-orig:#1c1c2e;--overlay:rgba(12,12,24,0.95);--highlight:rgba(206,147,216,0.07);--selected:rgba(206,147,216,0.16);--same-num:rgba(206,147,216,0.1);}
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;}
+html,body{width:100%;height:100%;overflow-x:hidden;}
+body{background:var(--bg);font-family:'Inter',sans-serif;color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;transition:background 0.3s;}
+
+/* ══════════════════════════════
+   HOME SCREEN
+══════════════════════════════ */
+#home-screen{width:100%;max-width:400px;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px 20px;gap:0;}
+.home-title{font-family:'Orbitron',sans-serif;font-size:38px;font-weight:900;letter-spacing:6px;color:var(--accent);text-align:center;margin-bottom:6px;}
+.home-sub{font-size:12px;letter-spacing:3px;color:var(--muted);text-align:center;margin-bottom:40px;}
+
+.home-menu{width:100%;display:flex;flex-direction:column;gap:14px;margin-bottom:40px;}
+.home-btn{width:100%;padding:20px 24px;border-radius:16px;cursor:pointer;border:1.5px solid var(--border);background:var(--surface);display:flex;align-items:center;gap:16px;transition:all 0.2s;}
+.home-btn:active{transform:scale(0.97);}
+.home-btn-icon{font-size:28px;width:44px;text-align:center;}
+.home-btn-text{display:flex;flex-direction:column;align-items:flex-start;}
+.home-btn-title{font-family:'Orbitron',sans-serif;font-size:14px;font-weight:700;letter-spacing:2px;color:var(--accent);}
+.home-btn-desc{font-size:11px;color:var(--muted);margin-top:3px;}
+#home-play{border-color:var(--accent);}
+#home-daily{border-color:gold;}
+#home-daily .home-btn-title{color:gold;}
+#home-settings-btn{border-color:var(--muted);}
+#home-settings-btn .home-btn-title{color:var(--muted);}
+
+/* Streak badge on daily */
+#streak-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(255,215,0,0.12);border:1px solid gold;border-radius:20px;padding:3px 10px;font-size:11px;color:gold;margin-top:4px;}
+
+.home-version{font-size:10px;color:var(--muted);letter-spacing:2px;}
+
+/* ══════════════════════════════
+   GAME SCREEN
+══════════════════════════════ */
+#game-screen{display:none;width:100%;max-width:400px;flex-direction:column;align-items:center;padding:12px 10px;}
+#game-screen.show{display:flex;}
+
+#game-header{width:100%;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+#back-btn{font-size:20px;background:none;border:none;color:var(--muted);cursor:pointer;padding:4px 8px;}
+#game-title{font-family:'Orbitron',sans-serif;font-size:16px;font-weight:900;letter-spacing:3px;color:var(--accent);}
+#game-mode-badge{font-size:10px;letter-spacing:1px;padding:4px 10px;border-radius:20px;border:1px solid var(--muted);color:var(--muted);}
+#game-mode-badge.daily{border-color:gold;color:gold;}
+
+/* DIFF TOGGLE */
+#diff-toggle{width:100%;display:flex;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:3px;margin-bottom:10px;gap:3px;}
+.diff-btn{flex:1;padding:8px;font-size:11px;letter-spacing:1px;font-family:'Orbitron',sans-serif;font-weight:700;background:transparent;border:none;color:var(--muted);border-radius:10px;cursor:pointer;transition:all 0.2s;}
+.diff-btn.active{background:var(--accent);color:var(--bg);}
+.diff-btn[data-diff="hard"].active{background:var(--error);color:#fff;}
+.diff-btn[data-diff="easy"].active{background:var(--success);color:#000;}
+
+/* STATS */
+#stats{width:100%;display:flex;justify-content:space-between;margin-bottom:10px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:8px 16px;}
+.stat{text-align:center;}
+.stat-label{font-size:8px;letter-spacing:2px;color:var(--muted);display:block;text-transform:uppercase;}
+.stat-value{font-size:16px;color:var(--accent);font-family:'Orbitron',sans-serif;font-weight:700;}
+.stat-best{font-size:9px;color:var(--success);display:block;}
+
+/* GRID */
+#grid-wrap{width:100%;margin-bottom:10px;}
+#sudoku-grid{
+    display:grid;
+    grid-template-columns:repeat(9,1fr);
+    grid-template-rows:repeat(9,1fr);
+    width:100%;
+    /* slightly taller than wide for bigger feel */
+    aspect-ratio:9/9.6;
+    border:2.5px solid var(--accent);
+    border-radius:10px;
+    overflow:hidden;
+}
+.cell{
+    background:var(--cell-bg);
+    border-right:1px solid var(--border);
+    border-bottom:1px solid var(--border);
+    display:flex;align-items:center;justify-content:center;
+    /* square numbers - no border-radius */
+    font-size:clamp(13px,3.8vw,18px);
+    font-family:'Orbitron',sans-serif;font-weight:700;
+    color:var(--text);cursor:pointer;
+    min-width:0;min-height:0;
+    position:relative;overflow:hidden;
+    transition:background 0.15s;
+}
+.cell:nth-child(3n):not(:nth-child(9n)){border-right:2.5px solid var(--accent);}
+.cell:nth-child(n+19):nth-child(-n+27){border-bottom:2.5px solid var(--accent);}
+.cell:nth-child(n+46):nth-child(-n+54){border-bottom:2.5px solid var(--accent);}
+.cell:nth-child(9n){border-right:none;}
+.cell:nth-child(n+73){border-bottom:none;}
+
+.cell.original{color:var(--original);background:var(--cell-orig);}
+.cell.selected{background:var(--selected);}
+.cell.highlight{background:var(--highlight);}
+.cell.same-num{background:var(--same-num);}
+.cell.user-input{color:var(--accent);}
+.cell.error{color:var(--error);background:rgba(255,68,68,0.12);}
+.cell.just-placed{animation:cellPop 0.25s ease;}
+@keyframes cellPop{0%{transform:scale(0.7);opacity:0.5}60%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+.cell.pencil-cell{font-size:0;}
+.notes-grid{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:100%;height:100%;padding:1px;}
+.note-num{display:flex;align-items:center;justify-content:center;font-size:clamp(5px,1.6vw,8px);font-family:'Inter',sans-serif;font-weight:700;color:transparent;line-height:1;}
+.note-num.active{color:var(--accent2);}
+
+/* DIGIT COUNT */
+#digit-count{width:100%;display:none;grid-template-columns:repeat(9,1fr);gap:3px;margin-bottom:10px;}
+#digit-count.show{display:grid;}
+.digit-tile{background:var(--surface);border:1px solid var(--border);border-radius:6px;text-align:center;padding:4px 2px;cursor:pointer;}
+.digit-tile .dn{font-family:'Orbitron',sans-serif;font-size:13px;font-weight:700;color:var(--accent);}
+.digit-tile .dc{font-size:7px;color:var(--muted);}
+.digit-tile.done .dn{color:var(--muted);}
+.digit-tile.done{opacity:0.4;}
+
+/* TOOLBAR */
+#toolbar{width:100%;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px;}
+.tool-btn{background:var(--surface);border:1px solid var(--border);color:var(--muted);padding:9px 2px;font-size:10px;letter-spacing:0px;font-family:'Inter',sans-serif;font-weight:600;border-radius:8px;cursor:pointer;transition:all 0.2s;display:flex;flex-direction:column;align-items:center;gap:2px;}
+.tool-btn span.ticon{font-size:14px;}
+.tool-btn:active:not(:disabled){border-color:var(--accent);color:var(--accent);}
+.tool-btn:disabled{opacity:0.2;cursor:not-allowed;}
+#pencil-btn.pencil-on{background:var(--accent2);border-color:var(--accent2);color:#fff;}
+
+/* KEYPAD */
+#keypad{width:100%;display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:10px;}
+.key{
+    background:var(--surface);border:1.5px solid var(--border);
+    border-radius:0px; /* SQUARE corners as requested */
+    color:var(--text);font-size:22px;
+    font-family:'Orbitron',sans-serif;font-weight:700;
+    padding:14px 0;text-align:center;cursor:pointer;
+    transition:all 0.1s;position:relative;
+}
+.key:active{background:var(--accent);color:var(--bg);border-color:var(--accent);}
+.key-remaining{position:absolute;top:3px;right:5px;font-size:8px;color:var(--muted);font-family:'Inter',sans-serif;}
+.key.depleted{opacity:0.2;pointer-events:none;}
+#key-erase{color:var(--error);font-size:13px;border-color:rgba(255,68,68,0.25);font-family:'Inter',sans-serif;font-weight:600;border-radius:0px;}
+
+/* ACTIONS */
+#actions{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.action-btn{padding:13px;font-size:12px;letter-spacing:1px;font-family:'Orbitron',sans-serif;font-weight:700;background:transparent;border-radius:0px;cursor:pointer;transition:all 0.15s;}
+#check-btn{border:2px solid var(--accent);color:var(--accent);}
+#newgame-btn{border:2px solid var(--accent2);color:var(--accent2);}
+
+/* SCORECARD */
+#scorecard{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:16px;}
+#score-tabs{display:flex;border-bottom:1px solid var(--border);}
+.score-tab{flex:1;padding:10px;font-size:10px;letter-spacing:1px;font-family:'Orbitron',sans-serif;font-weight:700;color:var(--muted);background:transparent;border:none;cursor:pointer;transition:all 0.2s;border-bottom:2px solid transparent;}
+.score-tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.score-tab[data-tab="easy"].active{color:var(--success);border-bottom-color:var(--success);}
+.score-tab[data-tab="hard"].active{color:var(--error);border-bottom-color:var(--error);}
+.score-tab[data-tab="daily"].active{color:gold;border-bottom-color:gold;}
+#score-body{padding:12px 14px;}
+.score-panel{display:none;}
+.score-panel.show{display:block;}
+.score-header{display:flex;justify-content:space-between;font-size:9px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+.score-row{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-radius:6px;margin-bottom:4px;font-size:12px;}
+.score-row.hl{background:var(--selected);}
+.score-rank{color:var(--muted);font-size:11px;width:20px;}
+.score-date{color:var(--text);flex:1;padding-left:8px;}
+.score-time{color:var(--success);font-family:'Orbitron',sans-serif;font-size:12px;font-weight:700;}
+.score-empty{text-align:center;color:var(--muted);font-size:12px;padding:20px 0;}
+
+/* ══════════════════════════════
+   DAILY SCREEN
+══════════════════════════════ */
+#daily-screen{display:none;width:100%;max-width:400px;flex-direction:column;align-items:center;padding:20px 16px;}
+#daily-screen.show{display:flex;}
+#daily-header{width:100%;display:flex;align-items:center;margin-bottom:24px;}
+#daily-back{font-size:20px;background:none;border:none;color:var(--muted);cursor:pointer;padding:4px 8px;margin-right:10px;}
+#daily-screen h2{font-family:'Orbitron',sans-serif;font-size:18px;font-weight:900;letter-spacing:3px;color:gold;}
+
+/* Rank card */
+#rank-card{width:100%;background:linear-gradient(135deg,var(--surface),var(--surface2));border:1px solid gold;border-radius:16px;padding:24px;text-align:center;margin-bottom:20px;}
+#rank-icon{font-size:52px;margin-bottom:8px;}
+#rank-title{font-family:'Orbitron',sans-serif;font-size:22px;font-weight:900;color:gold;letter-spacing:3px;margin-bottom:4px;}
+#rank-streak{font-size:13px;color:var(--muted);}
+#rank-streak span{color:var(--text);font-weight:700;}
+#rank-progress{width:100%;height:6px;background:var(--border);border-radius:3px;margin-top:14px;overflow:hidden;}
+#rank-progress-bar{height:100%;background:linear-gradient(90deg,gold,orange);border-radius:3px;transition:width 0.6s ease;}
+#rank-next{font-size:10px;color:var(--muted);margin-top:6px;letter-spacing:1px;}
+
+/* Streak calendar */
+#streak-section{width:100%;margin-bottom:20px;}
+#streak-section h3{font-family:'Orbitron',sans-serif;font-size:11px;letter-spacing:2px;color:var(--muted);margin-bottom:12px;}
+#streak-days{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;}
+.streak-day{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:'Orbitron',sans-serif;}
+.streak-day.done{background:gold;color:#000;}
+.streak-day.today{background:var(--accent);color:var(--bg);border:2px solid gold;}
+.streak-day.missed{background:var(--surface);border:1px solid var(--error);color:var(--error);}
+.streak-day.future{background:var(--surface);border:1px solid var(--border);color:var(--muted);}
+
+/* Milestones */
+#milestones{width:100%;margin-bottom:24px;}
+#milestones h3{font-family:'Orbitron',sans-serif;font-size:11px;letter-spacing:2px;color:var(--muted);margin-bottom:12px;}
+.milestone-row{display:flex;align-items:center;padding:10px 12px;border-radius:8px;margin-bottom:6px;background:var(--surface);border:1px solid var(--border);gap:12px;}
+.milestone-row.unlocked{border-color:gold;}
+.ms-icon{font-size:20px;width:28px;text-align:center;}
+.ms-info{flex:1;}
+.ms-name{font-family:'Orbitron',sans-serif;font-size:12px;font-weight:700;color:var(--muted);}
+.ms-name.unlocked{color:gold;}
+.ms-days{font-size:10px;color:var(--muted);}
+.ms-check{font-size:16px;}
+
+#play-daily-btn{width:100%;padding:16px;font-family:'Orbitron',sans-serif;font-size:14px;font-weight:700;letter-spacing:3px;background:gold;color:#000;border:none;border-radius:12px;cursor:pointer;}
+#daily-completed-msg{display:none;text-align:center;padding:14px;font-size:13px;color:var(--success);background:rgba(0,230,118,0.08);border:1px solid var(--success);border-radius:10px;width:100%;}
+#daily-completed-msg.show{display:block;}
+
+/* ══════════════════════════════
+   OVERLAYS
+══════════════════════════════ */
+.overlay{display:none;position:fixed;inset:0;background:var(--overlay);z-index:200;align-items:center;justify-content:center;flex-direction:column;padding:20px;}
+.overlay.show{display:flex;}
+
+/* WIN */
+#win-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:24px 20px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px;animation:winSlide 0.4s ease;}
+@keyframes winSlide{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
+#win-card h2{font-family:'Orbitron',sans-serif;font-size:13px;letter-spacing:3px;color:var(--success);text-align:center;}
+#win-time-big{font-family:'Orbitron',sans-serif;font-size:40px;font-weight:900;color:var(--accent);text-align:center;animation:numPop 0.5s ease;}
+@keyframes numPop{from{transform:scale(0.5);opacity:0}to{transform:scale(1);opacity:1}}
+#win-meta{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);}
+#win-record-msg{text-align:center;font-size:13px;color:gold;font-weight:700;min-height:18px;}
+#win-streak-msg{text-align:center;font-size:12px;color:var(--success);min-height:16px;}
+.win-scores-label{font-size:9px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;}
+#win-scores-list{display:flex;flex-direction:column;gap:3px;}
+.wsr{display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border-radius:6px;font-size:12px;}
+.wsr.cr{background:var(--selected);}
+.wsr-rank{color:var(--muted);font-size:11px;width:20px;}
+.wsr-date{color:var(--text);flex:1;padding-left:8px;}
+.wsr-time{color:var(--success);font-family:'Orbitron',sans-serif;font-size:12px;font-weight:700;}
+#win-newgame{padding:14px;font-family:'Orbitron',sans-serif;font-size:13px;letter-spacing:2px;background:var(--accent);color:var(--bg);border:none;border-radius:10px;cursor:pointer;font-weight:700;}
+#win-home{padding:10px;font-family:'Orbitron',sans-serif;font-size:11px;letter-spacing:2px;background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:10px;cursor:pointer;}
+
+/* RESUME */
+#resume-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px 24px;width:100%;max-width:320px;display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center;}
+#resume-card h2{font-family:'Orbitron',sans-serif;font-size:18px;color:var(--accent);letter-spacing:2px;}
+#resume-card p{color:var(--muted);font-size:13px;line-height:1.5;}
+#resume-yes{width:100%;padding:13px;font-family:'Orbitron',sans-serif;font-size:12px;letter-spacing:2px;background:var(--accent);color:var(--bg);border:none;border-radius:10px;cursor:pointer;font-weight:700;}
+#resume-no{width:100%;padding:13px;font-family:'Orbitron',sans-serif;font-size:12px;letter-spacing:2px;background:transparent;border:2px solid var(--error);color:var(--error);border-radius:10px;cursor:pointer;}
+
+/* SETTINGS */
+#settings-panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;width:100%;max-width:360px;max-height:90vh;overflow-y:auto;}
+#settings-panel h2{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:3px;color:var(--accent);margin-bottom:20px;text-align:center;}
+.setting-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border);}
+.setting-row:last-of-type{border-bottom:none;}
+.setting-row span{font-size:13px;color:var(--text);}
+.toggle{width:46px;height:26px;background:var(--border);border-radius:13px;cursor:pointer;position:relative;transition:background 0.2s;border:none;flex-shrink:0;}
+.toggle::after{content:'';position:absolute;width:20px;height:20px;background:#fff;border-radius:50%;top:3px;left:3px;transition:left 0.2s;}
+.toggle.on{background:var(--accent);}
+.toggle.on::after{left:23px;}
+.setting-label{font-size:10px;letter-spacing:2px;color:var(--muted);margin:16px 0 10px;display:block;text-transform:uppercase;}
+.theme-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.theme-card{border-radius:12px;padding:12px 6px;cursor:pointer;border:2px solid transparent;text-align:center;font-size:9px;letter-spacing:1px;font-family:'Orbitron',sans-serif;transition:all 0.2s;}
+.theme-card .dot{width:22px;height:22px;border-radius:50%;margin:0 auto 6px;}
+.theme-card.selected{border-color:var(--accent);}
+.theme-dark-card{background:#111;color:#fff;}
+.theme-amoled-card{background:#000;color:#bb86fc;}
+.theme-forest-card{background:#0a1a0a;color:#66bb6a;}
+.theme-sunset-card{background:#160a00;color:#ffb74d;}
+.theme-ocean-card{background:#000f1f;color:#29b6f6;}
+.theme-lavender-card{background:#0c0c18;color:#ce93d8;}
+#close-settings{width:100%;padding:13px;font-family:'Orbitron',sans-serif;font-size:12px;letter-spacing:2px;background:var(--accent);color:var(--bg);border:none;border-radius:10px;cursor:pointer;margin-top:16px;font-weight:700;}
+</style>
+</head>
+<body class="theme-dark">
+
+<!-- ══ HOME SCREEN ══ -->
+<div id="home-screen">
+    <div class="home-title">SUDOKU</div>
+    <div class="home-sub">CHALLENGE YOUR MIND</div>
+    <div class="home-menu">
+        <button class="home-btn" id="home-play">
+            <span class="home-btn-icon">🎮</span>
+            <div class="home-btn-text">
+                <span class="home-btn-title">PLAY</span>
+                <span class="home-btn-desc">Easy, Medium or Hard puzzle</span>
+            </div>
+        </button>
+        <button class="home-btn" id="home-daily">
+            <span class="home-btn-icon">📅</span>
+            <div class="home-btn-text">
+                <span class="home-btn-title">DAILY PUZZLE</span>
+                <div id="streak-badge">🔥 <span id="home-streak-num">0</span> day streak</div>
+            </div>
+        </button>
+        <button class="home-btn" id="home-settings-btn">
+            <span class="home-btn-icon">⚙️</span>
+            <div class="home-btn-text">
+                <span class="home-btn-title">SETTINGS</span>
+                <span class="home-btn-desc">Theme, display options</span>
+            </div>
+        </button>
+    </div>
+    <div class="home-version">v2.0</div>
+</div>
+
+<!-- ══ GAME SCREEN ══ -->
+<div id="game-screen">
+    <div id="game-header">
+        <button id="back-btn">←</button>
+        <div id="game-title">SUDOKU</div>
+        <div id="game-mode-badge">MEDIUM</div>
+    </div>
+
+    <div id="diff-toggle">
+        <button class="diff-btn" data-diff="easy">EASY</button>
+        <button class="diff-btn active" data-diff="medium">MEDIUM</button>
+        <button class="diff-btn" data-diff="hard">HARD</button>
+    </div>
+
+    <div id="stats">
+        <div class="stat"><span class="stat-label">Errors</span><span class="stat-value" id="error-count">0</span></div>
+        <div class="stat"><span class="stat-label">Time</span><span class="stat-value" id="timer">00:00</span><span class="stat-best" id="best-display"></span></div>
+        <div class="stat"><span class="stat-label">Hints</span><span class="stat-value" id="hint-count">3</span></div>
+    </div>
+
+    <div id="grid-wrap"><div id="sudoku-grid"></div></div>
+
+    <div id="digit-count">
+        <div class="digit-tile" data-digit="1"><div class="dn">1</div><div class="dc"></div></div>
+        <div class="digit-tile" data-digit="2"><div class="dn">2</div><div class="dc"></div></div>
+        <div class="digit-tile" data-digit="3"><div class="dn">3</div><div class="dc"></div></div>
+        <div class="digit-tile" data-digit="4"><div class="dn">4</div><div class="dc"></div></div>
+        <div class="digit-tile" data-digit="5"><div class="dn">5</div><div class="dc"></div></div>
+        <div class="digit-tile" data-digit="6"><div class="dn">6</div><div class="dc"></div></div>
+        <div class="digit-tile" data-digit="7"><div class="dn">7</div><div class="dc"></div></div>
+        <div class="digit-tile" data-digit="8"><div class="dn">8</div><div class="dc"></div></div>
+        <div class="digit-tile" data-digit="9"><div class="dn">9</div><div class="dc"></div></div>
+    </div>
+
+    <div id="toolbar">
+        <button class="tool-btn" id="undo-btn" disabled><span class="ticon">↩</span>Undo</button>
+        <button class="tool-btn" id="redo-btn" disabled><span class="ticon">↪</span>Redo</button>
+        <button class="tool-btn" id="hint-btn"><span class="ticon">💡</span>Hint</button>
+        <button class="tool-btn" id="pencil-btn"><span class="ticon">✏️</span>Notes</button>
+        <button class="tool-btn" id="restart-btn"><span class="ticon">↺</span>Reset</button>
+    </div>
+
+    <div id="keypad">
+        <div class="key" data-num="1">1<span class="key-remaining"></span></div>
+        <div class="key" data-num="2">2<span class="key-remaining"></span></div>
+        <div class="key" data-num="3">3<span class="key-remaining"></span></div>
+        <div class="key" data-num="4">4<span class="key-remaining"></span></div>
+        <div class="key" data-num="5">5<span class="key-remaining"></span></div>
+        <div class="key" data-num="6">6<span class="key-remaining"></span></div>
+        <div class="key" data-num="7">7<span class="key-remaining"></span></div>
+        <div class="key" data-num="8">8<span class="key-remaining"></span></div>
+        <div class="key" data-num="9">9<span class="key-remaining"></span></div>
+        <div class="key" id="key-erase" data-num="0">Erase</div>
+    </div>
+
+    <div id="actions">
+        <button class="action-btn" id="check-btn">CHECK</button>
+        <button class="action-btn" id="newgame-btn">NEW GAME</button>
+    </div>
+
+    <div id="scorecard">
+        <div id="score-tabs">
+            <button class="score-tab active" data-tab="easy">EASY</button>
+            <button class="score-tab" data-tab="medium">MEDIUM</button>
+            <button class="score-tab" data-tab="hard">HARD</button>
+            <button class="score-tab" data-tab="daily">⭐ DAILY</button>
+        </div>
+        <div id="score-body">
+            <div class="score-panel show" id="panel-easy"></div>
+            <div class="score-panel" id="panel-medium"></div>
+            <div class="score-panel" id="panel-hard"></div>
+            <div class="score-panel" id="panel-daily"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ══ DAILY SCREEN ══ -->
+<div id="daily-screen">
+    <div id="daily-header">
+        <button id="daily-back">←</button>
+        <h2>DAILY PUZZLE</h2>
+    </div>
+
+    <div id="rank-card">
+        <div id="rank-icon">🌱</div>
+        <div id="rank-title">NOVICE</div>
+        <div id="rank-streak">Current streak: <span id="streak-val">0</span> days</div>
+        <div id="rank-progress"><div id="rank-progress-bar" style="width:0%"></div></div>
+        <div id="rank-next"></div>
+    </div>
+
+    <div id="streak-section">
+        <h3>LAST 14 DAYS</h3>
+        <div id="streak-days"></div>
+    </div>
+
+    <div id="milestones">
+        <h3>STREAK MILESTONES</h3>
+    </div>
+
+    <button id="play-daily-btn">▶ PLAY TODAY'S PUZZLE</button>
+    <div id="daily-completed-msg">✅ Today's puzzle completed! Come back tomorrow.</div>
+</div>
+
+<!-- WIN -->
+<div id="win-overlay" class="overlay">
+    <div id="win-card">
+        <h2>PUZZLE SOLVED!</h2>
+        <div id="win-time-big">00:00</div>
+        <div id="win-meta"><span id="win-diff-label">MEDIUM</span><span id="win-errors-label">0 errors</span></div>
+        <div id="win-record-msg"></div>
+        <div id="win-streak-msg"></div>
+        <span class="win-scores-label">YOUR BEST TIMES</span>
+        <div id="win-scores-list"></div>
+        <button id="win-newgame">NEW GAME</button>
+        <button id="win-home">HOME</button>
+    </div>
+</div>
+
+<!-- RESUME -->
+<div id="resume-overlay" class="overlay">
+    <div id="resume-card">
+        <h2>WELCOME BACK!</h2>
+        <p>You have an unfinished puzzle.<br>Resume where you left off?</p>
+        <button id="resume-yes">▶ RESUME GAME</button>
+        <button id="resume-no">✕ START NEW GAME</button>
+    </div>
+</div>
+
+<!-- SETTINGS -->
+<div id="settings-overlay" class="overlay">
+    <div id="settings-panel">
+        <h2>⚙ SETTINGS</h2>
+        <div class="setting-row"><span>Digit count bar</span><button class="toggle" id="toggle-digitcount"></button></div>
+        <div class="setting-row"><span>Remaining on keypad</span><button class="toggle" id="toggle-remaining"></button></div>
+        <div class="setting-row"><span>Sound effects</span><button class="toggle" id="toggle-sound"></button></div>
+        <span class="setting-label">Theme</span>
+        <div class="theme-grid">
+            <div class="theme-card theme-dark-card selected" data-theme="theme-dark"><div class="dot" style="background:#fff"></div>DARK</div>
+            <div class="theme-card theme-amoled-card" data-theme="theme-amoled"><div class="dot" style="background:#bb86fc"></div>AMOLED</div>
+            <div class="theme-card theme-forest-card" data-theme="theme-forest"><div class="dot" style="background:#66bb6a"></div>FOREST</div>
+            <div class="theme-card theme-sunset-card" data-theme="theme-sunset"><div class="dot" style="background:#ffb74d"></div>SUNSET</div>
+            <div class="theme-card theme-ocean-card" data-theme="theme-ocean"><div class="dot" style="background:#29b6f6"></div>OCEAN</div>
+            <div class="theme-card theme-lavender-card" data-theme="theme-lavender"><div class="dot" style="background:#ce93d8"></div>PURPLE</div>
+        </div>
+        <button id="close-settings">DONE</button>
+    </div>
+</div>
+
+<script>
+// ════════════════════════════════════════
+// ADMOB
+// ════════════════════════════════════════
+const AD_UNIT_ID='ca-app-pub-2381712465817419/9662956962';
+let adReady=false,adIniting=false;
+function getAdMob(){try{if(window.Capacitor&&typeof window.Capacitor.isNativePlatform==='function'&&window.Capacitor.isNativePlatform()&&window.Capacitor.Plugins&&window.Capacitor.Plugins.AdMob)return window.Capacitor.Plugins.AdMob;}catch(e){}return null;}
+async function initAdMob(){const A=getAdMob();if(!A||adIniting)return;adIniting=true;try{await A.initialize({initializeForTesting:false});A.addListener('interstitialAdLoaded',()=>{adReady=true;});A.addListener('interstitialAdFailedToLoad',()=>{adReady=false;adIniting=false;setTimeout(loadAd,5000);});A.addListener('interstitialAdClosed',()=>{adReady=false;adIniting=false;setTimeout(loadAd,1000);});await loadAd();}catch(e){adIniting=false;}}
+async function loadAd(){const A=getAdMob();if(!A)return;try{await A.prepareInterstitial({adId:AD_UNIT_ID});}catch(e){}}
+async function showAd(){const A=getAdMob();if(!A)return;if(adReady){try{await A.showInterstitial();adReady=false;}catch(e){loadAd();}}else loadAd();}
+(function wc(){if(getAdMob()){initAdMob();return;}let t=0;const iv=setInterval(()=>{t++;if(getAdMob()){clearInterval(iv);initAdMob();}else if(t>=20)clearInterval(iv);},500);})();
+
+// ════════════════════════════════════════
+// STORAGE
+// ════════════════════════════════════════
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function load(k,def=null){try{const v=localStorage.getItem(k);return v!==null?JSON.parse(v):def;}catch(e){return def;}}
+
+// ════════════════════════════════════════
+// SOUND ENGINE
+// ════════════════════════════════════════
+let soundEnabled=load('s_sound',true);
+const AudioCtx=window.AudioContext||window.webkitAudioContext;
+let audioCtx=null;
+function getAudio(){if(!audioCtx)try{audioCtx=new AudioCtx();}catch(e){}return audioCtx;}
+function playTone(freq,dur,type='sine',vol=0.15){
+    if(!soundEnabled)return;
+    const ac=getAudio();if(!ac)return;
+    try{
+        const o=ac.createOscillator(),g=ac.createGain();
+        o.connect(g);g.connect(ac.destination);
+        o.frequency.value=freq;o.type=type;
+        g.gain.setValueAtTime(vol,ac.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+dur);
+        o.start(ac.currentTime);o.stop(ac.currentTime+dur);
+    }catch(e){}
+}
+function sfxPlace(){playTone(440,0.08,'sine',0.12);}
+function sfxError(){playTone(200,0.15,'sawtooth',0.1);}
+function sfxHint(){playTone(660,0.12,'sine',0.1);setTimeout(()=>playTone(880,0.1,'sine',0.08),100);}
+function sfxWin(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>playTone(f,0.2,'sine',0.12),i*120));}
+function sfxNote(){playTone(330,0.06,'triangle',0.08);}
+
+// ════════════════════════════════════════
+// SETTINGS
+// ════════════════════════════════════════
+let showDigitCount=load('s_digitcount',false);
+let showRemaining=load('s_remaining',false);
+
+function applySettingsUI(){
+    document.getElementById('toggle-digitcount').classList.toggle('on',showDigitCount);
+    document.getElementById('toggle-remaining').classList.toggle('on',showRemaining);
+    document.getElementById('toggle-sound').classList.toggle('on',soundEnabled);
+    document.getElementById('digit-count').classList.toggle('show',showDigitCount);
+    updateDigitCount();updateKeyRemaining();
+}
+document.getElementById('toggle-digitcount').addEventListener('click',function(){showDigitCount=!showDigitCount;save('s_digitcount',showDigitCount);applySettingsUI();});
+document.getElementById('toggle-remaining').addEventListener('click',function(){showRemaining=!showRemaining;save('s_remaining',showRemaining);applySettingsUI();});
+document.getElementById('toggle-sound').addEventListener('click',function(){soundEnabled=!soundEnabled;save('s_sound',soundEnabled);applySettingsUI();});
+
+// ════════════════════════════════════════
+// THEME
+// ════════════════════════════════════════
+const themes=['theme-dark','theme-amoled','theme-forest','theme-sunset','theme-ocean','theme-lavender'];
+let currentTheme=load('theme','theme-dark');
+function applyTheme(t){themes.forEach(th=>document.body.classList.remove(th));document.body.classList.add(t);currentTheme=t;save('theme',t);document.querySelectorAll('.theme-card').forEach(c=>c.classList.toggle('selected',c.dataset.theme===t));}
+applyTheme(currentTheme);
+document.querySelectorAll('.theme-card').forEach(c=>c.addEventListener('click',()=>applyTheme(c.dataset.theme)));
+
+// ════════════════════════════════════════
+// DAILY STREAK SYSTEM
+// ════════════════════════════════════════
+const RANKS=[
+    {name:'NOVICE',icon:'🌱',days:0,next:3},
+    {name:'APPRENTICE',icon:'⚔️',days:3,next:7},
+    {name:'SCHOLAR',icon:'📚',days:7,next:14},
+    {name:'VETERAN',icon:'🛡️',days:14,next:30},
+    {name:'MASTER',icon:'🔮',days:30,next:60},
+    {name:'GRANDMASTER',icon:'👑',days:60,next:100},
+    {name:'LEGEND',icon:'🌟',days:100,next:200},
+    {name:'GOD',icon:'⚡',days:200,next:null},
+];
+
+function getDailyKey(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
+function getDailySeed(){const k=getDailyKey();let h=0;for(let i=0;i<k.length;i++){h=((h<<5)-h)+k.charCodeAt(i);h|=0;}return Math.abs(h);}
+function seededRng(seed){let s=seed;return()=>{s=(s*1664525+1013904223)&0xffffffff;return(s>>>0)/0xffffffff;};}
+
+function getStreak(){return load('streak',{count:0,lastDate:null,history:[]});}
+function updateStreak(completed){
+    const s=getStreak();
+    const today=getDailyKey();
+    if(s.lastDate===today)return s; // already done today
+    const yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);
+    const yKey=yesterday.getFullYear()+'-'+(yesterday.getMonth()+1)+'-'+yesterday.getDate();
+    if(completed){
+        s.count=s.lastDate===yKey?s.count+1:1;
+        s.lastDate=today;
+        if(!s.history)s.history=[];
+        s.history.push(today);
+        save('streak',s);
+    }
+    return s;
+}
+function isTodayCompleted(){return getStreak().lastDate===getDailyKey();}
+
+function getRank(days){
+    let rank=RANKS[0];
+    for(const r of RANKS){if(days>=r.days)rank=r;else break;}
+    return rank;
+}
+
+function renderDailyScreen(){
+    const s=getStreak();
+    const streak=s.count||0;
+    const rank=getRank(streak);
+    const nextRank=RANKS[RANKS.indexOf(rank)+1];
+
+    document.getElementById('rank-icon').textContent=rank.icon;
+    document.getElementById('rank-title').textContent=rank.name;
+    document.getElementById('streak-val').textContent=streak;
+    document.getElementById('home-streak-num').textContent=streak;
+
+    // Progress bar
+    if(nextRank){
+        const prog=((streak-rank.days)/(nextRank.days-rank.days))*100;
+        document.getElementById('rank-progress-bar').style.width=Math.min(prog,100)+'%';
+        document.getElementById('rank-next').textContent=(nextRank.days-streak)+' days to '+nextRank.name;
+    } else {
+        document.getElementById('rank-progress-bar').style.width='100%';
+        document.getElementById('rank-next').textContent='MAX RANK ACHIEVED! ⚡';
+    }
+
+    // Last 14 days calendar
+    const daysEl=document.getElementById('streak-days');
+    daysEl.innerHTML='';
+    const history=s.history||[];
+    for(let i=13;i>=0;i--){
+        const d=new Date();d.setDate(d.getDate()-i);
+        const key=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+        const dayNum=d.getDate();
+        const div=document.createElement('div');
+        div.className='streak-day';
+        div.textContent=dayNum;
+        if(i===0){div.classList.add(isTodayCompleted()?'done':'today');}
+        else if(history.includes(key)){div.classList.add('done');}
+        else{div.classList.add(i>0?'missed':'future');}
+        daysEl.appendChild(div);
+    }
+
+    // Milestones
+    const msEl=document.getElementById('milestones');
+    msEl.innerHTML='<h3>STREAK MILESTONES</h3>';
+    RANKS.forEach(r=>{
+        const unlocked=streak>=r.days;
+        const row=document.createElement('div');
+        row.className='milestone-row'+(unlocked?' unlocked':'');
+        row.innerHTML=`<span class="ms-icon">${r.icon}</span><div class="ms-info"><div class="ms-name${unlocked?' unlocked':''}">${r.name}</div><div class="ms-days">${r.days===0?'Starting rank':r.days+' day streak'}</div></div><span class="ms-check">${unlocked?'✅':'🔒'}</span>`;
+        msEl.appendChild(row);
+    });
+
+    // Play button / completed msg
+    const completed=isTodayCompleted();
+    document.getElementById('play-daily-btn').style.display=completed?'none':'block';
+    document.getElementById('daily-completed-msg').classList.toggle('show',completed);
+}
+
+// ════════════════════════════════════════
+// SCREEN NAVIGATION
+// ════════════════════════════════════════
+function showScreen(id){
+    document.getElementById('home-screen').style.display='none';
+    document.getElementById('game-screen').classList.remove('show');
+    document.getElementById('daily-screen').classList.remove('show');
+    if(id==='home'){document.getElementById('home-screen').style.display='';}
+    else if(id==='game'){document.getElementById('game-screen').classList.add('show');}
+    else if(id==='daily'){document.getElementById('daily-screen').classList.add('show');renderDailyScreen();}
+}
+
+document.getElementById('home-play').addEventListener('click',()=>{
+    showScreen('game');
+    if(hasSaved()&&!load('gameState')?.isDailyMode){
+        document.getElementById('resume-overlay').classList.add('show');
+    } else {startGame('medium',false,false);}
+});
+document.getElementById('home-daily').addEventListener('click',()=>showScreen('daily'));
+document.getElementById('home-settings-btn').addEventListener('click',()=>document.getElementById('settings-overlay').classList.add('show'));
+document.getElementById('back-btn').addEventListener('click',()=>{saveState();showScreen('home');renderDailyScreen();});
+document.getElementById('daily-back').addEventListener('click',()=>showScreen('home'));
+document.getElementById('close-settings').addEventListener('click',()=>document.getElementById('settings-overlay').classList.remove('show'));
+document.getElementById('play-daily-btn').addEventListener('click',()=>{showScreen('game');startGame(null,true,false);});
+
+// ════════════════════════════════════════
+// SCORES
+// ════════════════════════════════════════
+function getScores(key){return load('scores_'+key,[]);}
+function addScore(key,secs){
+    const list=getScores(key);
+    const d=new Date();
+    const ds=d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]+' '+d.getFullYear();
+    list.push({secs,date:ds});list.sort((a,b)=>a.secs-b.secs);
+    const top=list.slice(0,5);save('scores_'+key,top);return top;
+}
+function fmtTime(s){if(!s&&s!==0)return'--:--';return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+function renderScorePanel(key,panelId,hlSecs){
+    const panel=document.getElementById(panelId);
+    const list=getScores(key);
+    if(!list.length){panel.innerHTML='<div class="score-empty">No scores yet!</div>';return;}
+    let h='<div class="score-header"><span>RANK</span><span>DATE</span><span>TIME</span></div>';
+    list.forEach((s,i)=>{
+        const isCur=hlSecs!==undefined&&s.secs===hlSecs&&i===list.findIndex(x=>x.secs===hlSecs);
+        h+=`<div class="score-row${isCur?' hl':''}"><span class="score-rank">${i+1}.</span><span class="score-date">${s.date}</span><span class="score-time">${fmtTime(s.secs)}</span></div>`;
+    });
+    panel.innerHTML=h;
+}
+function renderAllScores(hlKey,hlSecs){
+    renderScorePanel('easy','panel-easy',hlKey==='easy'?hlSecs:undefined);
+    renderScorePanel('medium','panel-medium',hlKey==='medium'?hlSecs:undefined);
+    renderScorePanel('hard','panel-hard',hlKey==='hard'?hlSecs:undefined);
+    renderScorePanel('daily_'+getDailyKey(),'panel-daily',hlKey==='daily'?hlSecs:undefined);
+    const bd=getScores(isDailyMode?'daily_'+getDailyKey():currentDiff);
+    document.getElementById('best-display').textContent=bd.length?'🏆 '+fmtTime(bd[0].secs):'';
+}
+document.querySelectorAll('.score-tab').forEach(t=>{
+    t.addEventListener('click',()=>{
+        document.querySelectorAll('.score-tab').forEach(x=>x.classList.remove('active'));
+        document.querySelectorAll('.score-panel').forEach(x=>x.classList.remove('show'));
+        t.classList.add('active');document.getElementById('panel-'+t.dataset.tab).classList.add('show');
+    });
+});
+
+// ════════════════════════════════════════
+// GAME
+// ════════════════════════════════════════
+let board=[],solution=[],original=[],notes=[],selected=null;
+let undoStack=[],redoStack=[];
+let errors=0,hints=3,timerSecs=0,timerInt=null;
+let showErrors=false,currentDiff='medium',isDailyMode=false,pencilMode=false;
+const REMOVE={easy:30,medium:45,hard:55};
+
+const gridEl=document.getElementById('sudoku-grid');
+const errorEl=document.getElementById('error-count');
+const timerEl=document.getElementById('timer');
+const hintEl=document.getElementById('hint-count');
+const undoBtn=document.getElementById('undo-btn');
+const redoBtn=document.getElementById('redo-btn');
+const hintBtn=document.getElementById('hint-btn');
+const pencilBtn=document.getElementById('pencil-btn');
+const restartBtn=document.getElementById('restart-btn');
+const checkBtn=document.getElementById('check-btn');
+const newGameBtn=document.getElementById('newgame-btn');
+const winOverlay=document.getElementById('win-overlay');
+const winNewGame=document.getElementById('win-newgame');
+
+function buildGrid(){
+    gridEl.innerHTML='';
+    for(let i=0;i<81;i++){
+        const c=document.createElement('div');c.className='cell';c.dataset.i=i;
+        c.addEventListener('click',()=>{if(!original[i]){selected=i;renderBoard();}});
+        gridEl.appendChild(c);
+    }
+}
+
+function renderBoard(){
+    const cells=gridEl.children;
+    const sR=selected!==null?Math.floor(selected/9):-1;
+    const sC=selected!==null?selected%9:-1;
+    const sB=selected!==null?Math.floor(sR/3)*3+Math.floor(sC/3):-1;
+    const selVal=selected!==null?board[selected]:0;
+
+    for(let i=0;i<81;i++){
+        const row=Math.floor(i/9),col=i%9,box=Math.floor(row/3)*3+Math.floor(col/3);
+        const c=cells[i];
+        c.className='cell';
+        if(original[i])c.classList.add('original');
+
+        if(i===selected)c.classList.add('selected');
+        else if(sR!==-1&&(row===sR||col===sC||box===sB))c.classList.add('highlight');
+        // same number highlight
+        else if(selVal>0&&board[i]===selVal)c.classList.add('same-num');
+
+        if(!original[i]&&notes[i]&&notes[i].some(n=>n)){
+            c.classList.add('pencil-cell');
+            const ng=document.createElement('div');ng.className='notes-grid';
+            for(let n=1;n<=9;n++){
+                const nd=document.createElement('div');
+                nd.className='note-num'+(notes[i][n-1]?' active':'');
+                nd.textContent=notes[i][n-1]?n:'';
+                ng.appendChild(nd);
+            }
+            c.innerHTML='';c.appendChild(ng);
+        } else {
+            c.textContent=board[i]!==0?board[i]:'';
+            if(!original[i]&&board[i]!==0){
+                if(showErrors&&board[i]!==solution[i])c.classList.add('error');
+                else c.classList.add('user-input');
+            }
+        }
+    }
+    updateDigitCount();updateKeyRemaining();
+}
+
+function isValid(b,row,col,num){for(let x=0;x<9;x++){if(b[row*9+x]===num||b[x*9+col]===num)return false;}const sr=row-row%3,sc=col-col%3;for(let r=0;r<3;r++)for(let c2=0;c2<3;c2++)if(b[(sr+r)*9+sc+c2]===num)return false;return true;}
+function fillBoard(b,rng){for(let i=0;i<81;i++){if(b[i]===0){const nums=[1,2,3,4,5,6,7,8,9].sort(()=>(rng?rng()-0.5:Math.random()-0.5));for(const n of nums){if(isValid(b,Math.floor(i/9),i%9,n)){b[i]=n;if(fillBoard(b,rng))return true;b[i]=0;}}return false;}}return true;}
+function generatePuzzle(rc,rng){const sol=Array(81).fill(0);fillBoard(sol,rng);const puzzle=[...sol];const idx=Array.from({length:81},(_,i)=>i).sort(()=>(rng?rng()-0.5:Math.random()-0.5));let rm=0;for(const i of idx){if(rm>=rc)break;puzzle[i]=0;rm++;}return{sol,puzzle};}
+
+// Auto-remove notes when number placed in same row/col/box
+function autoRemoveNotes(idx,num){
+    const row=Math.floor(idx/9),col=idx%9,sr=row-row%3,sc=col-col%3;
+    for(let i=0;i<81;i++){
+        const r=Math.floor(i/9),c=i%9,br=r-r%3,bc=c-c%3;
+        if(notes[i]&&notes[i][num-1]){
+            if(r===row||c===col||(br===sr&&bc===sc)){
+                notes[i]=notes[i].slice();notes[i][num-1]=false;
+            }
+        }
+    }
+}
+
+function countPlaced(num){return board.filter(v=>v===num).length;}
+function updateDigitCount(){
+    document.querySelectorAll('.digit-tile').forEach(t=>{
+        const n=parseInt(t.dataset.digit);
+        const rem=9-countPlaced(n);
+        t.querySelector('.dc').textContent=rem===0?'✓':rem+' left';
+        t.classList.toggle('done',rem===0);
+    });
+}
+function updateKeyRemaining(){
+    document.querySelectorAll('.key[data-num]').forEach(k=>{
+        const n=parseInt(k.dataset.num);if(!n)return;
+        const rem=9-countPlaced(n);
+        const span=k.querySelector('.key-remaining');
+        if(span)span.textContent=showRemaining&&rem>0?rem:'';
+        k.classList.toggle('depleted',rem===0);
+    });
+}
+document.querySelectorAll('.digit-tile').forEach(t=>{
+    t.addEventListener('click',()=>{if(selected!==null&&!original[selected])inputNumber(parseInt(t.dataset.digit));});
+});
+
+function saveState(){save('gameState',{board,solution,original,notes,undoStack,redoStack,errors,hints,timerSecs,currentDiff,isDailyMode,showErrors});}
+function clearState(){try{localStorage.removeItem('gameState');}catch(e){}}
+function hasSaved(){const s=load('gameState');return s&&s.board&&s.solution&&!s.board.every((v,i)=>v===s.solution[i]);}
+
+function startGame(diff,daily,resume){
+    pencilMode=false;pencilBtn.classList.remove('pencil-on');
+    pencilBtn.querySelector('.ticon').textContent='✏️';
+    if(resume){
+        const s=load('gameState');
+        board=[...s.board];solution=[...s.solution];original=[...s.original];
+        notes=s.notes||Array(81).fill(null).map(()=>Array(9).fill(false));
+        undoStack=[...s.undoStack];redoStack=[...s.redoStack];
+        errors=s.errors;hints=s.hints;timerSecs=s.timerSecs;
+        currentDiff=s.currentDiff;isDailyMode=s.isDailyMode;showErrors=s.showErrors;
+    } else {
+        isDailyMode=!!daily;currentDiff=diff||currentDiff;
+        let sol,puzzle;
+        if(isDailyMode){const rng=seededRng(getDailySeed());({sol,puzzle}=generatePuzzle(45,rng));}
+        else({sol,puzzle}=generatePuzzle(REMOVE[currentDiff]));
+        solution=sol;board=[...puzzle];original=puzzle.map(v=>v!==0);
+        notes=Array(81).fill(null).map(()=>Array(9).fill(false));
+        undoStack=[];redoStack=[];errors=0;hints=3;timerSecs=0;showErrors=false;
+    }
+    selected=null;
+    errorEl.textContent=errors;hintEl.textContent=hints;hintBtn.disabled=hints===0;
+    updateHistoryBtns();
+
+    const badge=document.getElementById('game-mode-badge');
+    if(isDailyMode){
+        document.querySelectorAll('.diff-btn').forEach(b=>b.classList.remove('active'));
+        document.getElementById('diff-toggle').style.opacity='0.4';
+        badge.textContent='⭐ DAILY';badge.classList.add('daily');
+    } else {
+        document.getElementById('diff-toggle').style.opacity='1';
+        document.querySelectorAll('.diff-btn').forEach(b=>{b.classList.remove('active');if(b.dataset.diff===currentDiff)b.classList.add('active');});
+        badge.textContent=currentDiff.toUpperCase();badge.classList.remove('daily');
+    }
+
+    clearInterval(timerInt);
+    timerEl.textContent=fmtTime(timerSecs)||'00:00';
+    timerInt=setInterval(()=>{timerSecs++;timerEl.textContent=fmtTime(timerSecs);if(timerSecs%10===0)saveState();},1000);
+
+    winOverlay.classList.remove('show');
+    renderAllScores(null,null);
+    applySettingsUI();
+    renderBoard();
+}
+
+function inputNumber(num){
+    if(selected===null||original[selected])return;
+    if(pencilMode&&num!==0){
+        const prev=notes[selected].slice();
+        undoStack.push({i:selected,type:'note',from:prev});redoStack=[];
+        notes[selected][num-1]=!notes[selected][num-1];
+        sfxNote();
+        updateHistoryBtns();renderBoard();saveState();return;
+    }
+    const prev=board[selected],prevNotes=notes[selected].slice();
+    if(prev===num)return;
+    undoStack.push({i:selected,type:'num',from:prev,to:num,noteFrom:prevNotes});redoStack=[];
+    board[selected]=num;notes[selected]=Array(9).fill(false);
+    if(num!==0)autoRemoveNotes(selected,num);
+    showErrors=false;
+    // animation
+    const cell=gridEl.children[selected];
+    cell.classList.remove('just-placed');void cell.offsetWidth;
+    if(num!==0)cell.classList.add('just-placed');
+    if(num!==0&&num!==solution[selected]){errors++;errorEl.textContent=errors;sfxError();}
+    else if(num!==0){sfxPlace();}
+    updateHistoryBtns();renderBoard();checkWin();saveState();
+}
+
+document.querySelectorAll('.key').forEach(k=>k.addEventListener('click',()=>inputNumber(parseInt(k.dataset.num))));
+
+pencilBtn.addEventListener('click',()=>{
+    pencilMode=!pencilMode;
+    pencilBtn.classList.toggle('pencil-on',pencilMode);
+    pencilBtn.querySelector('.ticon').textContent=pencilMode?'✏️':'✏️';
+    pencilBtn.childNodes[pencilBtn.childNodes.length-1].textContent=pencilMode?' ON':' Notes';
+});
+
+function checkWin(){
+    if(board.every((v,i)=>v===solution[i])){
+        clearInterval(timerInt);clearState();sfxWin();
+        const bk=isDailyMode?'daily_'+getDailyKey():currentDiff;
+        const topList=addScore(bk,timerSecs);
+        const rank=topList.findIndex(s=>s.secs===timerSecs)+1;
+
+        // Update streak if daily
+        let streakMsg='';
+        if(isDailyMode){
+            const s=updateStreak(true);
+            streakMsg='🔥 '+s.count+' day streak!';
+            const r=getRank(s.count);
+            streakMsg+=' '+r.icon+' '+r.name;
+        }
+
+        document.getElementById('win-time-big').textContent=fmtTime(timerSecs);
+        document.getElementById('win-diff-label').textContent=isDailyMode?'⭐ Daily':currentDiff.charAt(0).toUpperCase()+currentDiff.slice(1);
+        document.getElementById('win-errors-label').textContent=errors+' error'+(errors!==1?'s':'');
+        document.getElementById('win-record-msg').textContent=rank===1?'🏆 New Best Time!':'';
+        document.getElementById('win-streak-msg').textContent=streakMsg;
+
+        const wsl=document.getElementById('win-scores-list');wsl.innerHTML='';
+        topList.forEach((s,i)=>{
+            const isCur=s.secs===timerSecs&&i===topList.findIndex(x=>x.secs===timerSecs);
+            wsl.innerHTML+=`<div class="wsr${isCur?' cr':''}"><span class="wsr-rank">${i+1}.</span><span class="wsr-date">${s.date}</span><span class="wsr-time">${fmtTime(s.secs)}</span></div>`;
+        });
+        renderAllScores(bk,timerSecs);
+        setTimeout(()=>winOverlay.classList.add('show'),400);
+    }
+}
+
+undoBtn.addEventListener('click',()=>{
+    if(!undoStack.length)return;
+    const a=undoStack.pop();redoStack.push(a);
+    if(a.type==='note'){notes[a.i]=[...a.from];}
+    else{board[a.i]=a.from;notes[a.i]=[...a.noteFrom];}
+    selected=a.i;showErrors=false;updateHistoryBtns();renderBoard();saveState();
+});
+redoBtn.addEventListener('click',()=>{
+    if(!redoStack.length)return;
+    const a=redoStack.pop();undoStack.push(a);
+    if(a.type==='num')board[a.i]=a.to;
+    selected=a.i;updateHistoryBtns();renderBoard();saveState();
+});
+hintBtn.addEventListener('click',()=>{
+    if(hints<=0||selected===null||original[selected])return;
+    if(board[selected]===solution[selected])return;
+    undoStack.push({i:selected,type:'num',from:board[selected],to:solution[selected],noteFrom:notes[selected].slice()});
+    redoStack=[];board[selected]=solution[selected];notes[selected]=Array(9).fill(false);
+    autoRemoveNotes(selected,solution[selected]);
+    hints--;hintEl.textContent=hints;if(hints===0)hintBtn.disabled=true;
+    sfxHint();updateHistoryBtns();renderBoard();checkWin();saveState();
+});
+restartBtn.addEventListener('click',()=>{
+    if(!confirm('Reset this puzzle?'))return;
+    board=board.map((v,i)=>original[i]?v:0);
+    notes=Array(81).fill(null).map(()=>Array(9).fill(false));
+    undoStack=[];redoStack=[];selected=null;showErrors=false;
+    updateHistoryBtns();renderBoard();saveState();
+});
+checkBtn.addEventListener('click',()=>{
+    showErrors=true;let cnt=0;
+    board.forEach((v,i)=>{if(!original[i]&&v!==0&&v!==solution[i])cnt++;});
+    renderBoard();
+    alert(cnt===0?'✅ No errors found!':'❌ '+cnt+' incorrect cell(s) highlighted in red.');
+});
+document.querySelectorAll('.diff-btn').forEach(b=>{
+    b.addEventListener('click',()=>{
+        if(!isDailyMode&&b.dataset.diff===currentDiff)return;
+        if(hasSaved()&&!confirm('Start a new '+b.dataset.diff+' game? Progress lost.'))return;
+        clearState();startGame(b.dataset.diff,false,false);
+    });
+});
+newGameBtn.addEventListener('click',async()=>{clearState();await showAd();startGame(currentDiff,false,false);});
+winNewGame.addEventListener('click',async()=>{winOverlay.classList.remove('show');await showAd();startGame(currentDiff,false,false);});
+document.getElementById('win-home').addEventListener('click',()=>{winOverlay.classList.remove('show');showScreen('home');renderDailyScreen();});
+document.getElementById('resume-yes').addEventListener('click',()=>{document.getElementById('resume-overlay').classList.remove('show');startGame(null,null,true);});
+document.getElementById('resume-no').addEventListener('click',()=>{document.getElementById('resume-overlay').classList.remove('show');clearState();startGame('medium',false,false);});
+
+function updateHistoryBtns(){undoBtn.disabled=undoStack.length===0;redoBtn.disabled=redoStack.length===0;}
+
+// ── START ──
+buildGrid();
+applySettingsUI();
+renderDailyScreen();
+showScreen('home');
+</script>
+</body>
+</html>
